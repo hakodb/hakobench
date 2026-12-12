@@ -248,6 +248,14 @@ static int check_gate(const Report& r) {
         // bug class (P2/P4 recapture, BTree fallback) at 10x+ deltas.
         need(r.stress_query_qps >= 0.85 * r.comp_query_qps, "Qry>=0.85Cmp", r.stress_query_qps, r.comp_query_qps);
     else { need(false, "Qry>=0.85Cmp", r.stress_query_qps, r.comp_query_qps); }
+    // Issue #31: baseline-relative tripwire. On every reference run Cmp is
+    // 0.85-1.0x Qry (same 20-row page, same box and profile). The existing
+    // smoke floor (500) and Qry>=0.85Cmp do NOT catch a Cmp collapse: the
+    // v0.25.6 regression ran Cmp at 0.05x Qry while --gate still passed.
+    // A 0.5 floor is hardware-independent and leaves 2x jitter margin.
+    if (r.stress_query_qps > 0)
+        need(r.comp_query_qps >= 0.5 * r.stress_query_qps, "Cmp>=0.5Qry", r.comp_query_qps, r.stress_query_qps);
+    else { need(false, "Cmp>=0.5Qry", r.comp_query_qps, r.stress_query_qps); }
     need(r.offset_qps <= 2 * r.cursor_qps && r.cursor_qps <= 2 * r.offset_qps,
          "Off/Cur within 2x", r.offset_qps, r.cursor_qps);
     if (r.stress_query_qps > 0)
